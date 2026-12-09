@@ -1,0 +1,77 @@
+name: Render Remotion Explainer Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Remotion composition ID (e.g. TemplatePlaceholder, XssExplainer)"
+        required: true
+        default: "TemplatePlaceholder"
+      script_path:
+        description: "Optional script.txt path for edge-tts narration"
+        required: false
+        default: "examples/xss-motion-graphics/script.txt"
+      slug:
+        description: "Public asset folder slug under skills/security-concept-explainer/templates/remotion-base/public/"
+        required: false
+        default: "xss"
+      output_name:
+        description: "Output MP4 filename"
+        required: false
+        default: "explainer.mp4"
+  push:
+    branches: [main]
+    paths:
+      - "skills/security-concept-explainer/templates/remotion-base/src/**"
+      - "examples/**/script.txt"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: skills/security-concept-explainer/templates/remotion-base/package-lock.json
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & edge-tts
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install edge-tts pillow
+
+      - name: Generate narration & word timestamps
+        if: ${{ inputs.script_path != '' }}
+        run: |
+          python3 skills/security-concept-explainer/scripts/generate_narration.py \
+            --script "${{ inputs.script_path || 'examples/xss-motion-graphics/script.txt' }}" \
+            --out-dir "skills/security-concept-explainer/templates/remotion-base/public/${{ inputs.slug || 'xss' }}" \
+            --provider edge
+
+      - name: Install Remotion dependencies & typecheck
+        working-directory: skills/security-concept-explainer/templates/remotion-base
+        run: |
+          npm ci || npm install
+          npx tsc --noEmit
+
+      - name: Render MP4
+        working-directory: skills/security-concept-explainer/templates/remotion-base
+        run: |
+          mkdir -p ../../../../dist
+          npx remotion render "${{ inputs.composition || 'TemplatePlaceholder' }}" "../../../../dist/${{ inputs.output_name || 'explainer.mp4' }}"
+
+      - name: Upload rendered MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-explainer-video
+          path: dist/*.mp4
+          retention-days: 14

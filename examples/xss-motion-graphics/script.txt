@@ -1,0 +1,7 @@
+Cross-Site Scripting, or XSS, happens when a website accidentally treats untrusted user text as live JavaScript inside someone else's browser.
+
+Imagine a comment box or search bar that echoes input straight into the page HTML. If someone submits text containing a script tag instead of plain words, the browser cannot tell it apart from the site's own code—so it runs it automatically, with full access to the page and unprotected session cookies.
+
+Stopping XSS comes down to three layers: context-aware output encoding—which modern frameworks like React handle by default—a strict Content Security Policy header that blocks unauthorized scripts, and HttpOnly cookies so JavaScript can never read session tokens.
+
+Remember the golden rule: treat every user input as data, never as executable code. Up next to explore: CSP, CSRF, and DOM sanitization.

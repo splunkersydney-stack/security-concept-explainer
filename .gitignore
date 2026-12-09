@@ -1,0 +1,11 @@
+node_modules/
+.venv/
+dist/
+.DS_Store
+*.aiff
+*.mp4
+*.webm
+*.log
+examples/**/narration-data.js
+examples/**/narration.m4a
+skills/security-concept-explainer/templates/remotion-base/public/
